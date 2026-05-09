@@ -1,7 +1,6 @@
 from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from .forms import LoginForm, UserRegistrationForm, UserEditForm, ProfileEditForm
 from .models import Profile
 
@@ -14,7 +13,7 @@ def user_login(request):
             user = authenticate(username=cd['username'], password=cd['password'])
             if user:
                 login(request, user)
-                return HttpResponse('Login successful.')
+                return redirect('dashboard')
     else:
         form = LoginForm()
     return render(request, 'account/login.html', {'form': form})
@@ -57,10 +56,11 @@ def register(request):
 
 @login_required
 def edit(request):
+    profile, created = Profile.objects.get_or_create(user=request.user)
     if request.method == 'POST':
         user_form = UserEditForm(instance=request.user, data=request.POST)
         profile_form = ProfileEditForm(
-            instance=request.user.profile,
+            instance=profile,
             data=request.POST,
             files=request.FILES
         )
@@ -69,7 +69,7 @@ def edit(request):
             profile_form.save()
     else:
         user_form = UserEditForm(instance=request.user)
-        profile_form = ProfileEditForm(instance=request.user.profile)
+        profile_form = ProfileEditForm(instance=profile)
     return render(
         request,
         'account/edit.html',
